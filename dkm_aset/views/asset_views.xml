@@ -8,46 +8,50 @@
         <field name="model">account.asset.asset</field>
         <field name="inherit_id" ref="base_accounting_kit.account_asset_asset_view_form"/>
         <field name="arch" type="xml">
+            <!-- Asset managers record and confirm assets; everything that books
+                 entries or changes values stays with the Chief Accountant
+                 (admin). Other accounting users only read assets. -->
             <xpath expr="//header/button[@name='validate']" position="attributes">
                 <attribute name="string">Konfirmasi</attribute>
+                <attribute name="groups">dkm_aset.group_asset_manager</attribute>
             </xpath>
             <button name="compute_depreciation_board" position="attributes">
                 <attribute name="string">Hitung Penyusutan</attribute>
+                <attribute name="groups">base_accounting_kit.group_account_chief</attribute>
                 <attribute name="invisible">state != 'draft' or dkm_no_depreciation</attribute>
             </button>
             <xpath expr="//header/button[@type='action']" position="attributes">
                 <attribute name="string">Ubah Penyusutan</attribute>
                 <attribute name="invisible">state != 'open' or dkm_no_depreciation</attribute>
-                <attribute name="groups">account.group_account_invoice</attribute>
+                <attribute name="groups">base_accounting_kit.group_account_chief</attribute>
             </xpath>
-            <!-- The asset manager (Bale) has no accounting rights: accounting
-                 fields, entries and disposal stay with the treasurer. -->
             <xpath expr="//header/button[@name='pause']" position="attributes">
                 <attribute name="string">Jeda</attribute>
-                <attribute name="groups">account.group_account_invoice</attribute>
+                <attribute name="groups">base_accounting_kit.group_account_chief</attribute>
             </xpath>
             <xpath expr="//header/button[@name='resume']" position="attributes">
                 <attribute name="string">Lanjutkan</attribute>
-                <attribute name="groups">account.group_account_invoice</attribute>
+                <attribute name="groups">base_accounting_kit.group_account_chief</attribute>
             </xpath>
             <xpath expr="//header/button[@name='set_to_close']" position="attributes">
                 <attribute name="string">Jual atau Buang</attribute>
-                <attribute name="groups">account.group_account_invoice</attribute>
+                <attribute name="groups">base_accounting_kit.group_account_chief</attribute>
             </xpath>
             <xpath expr="//header/button[@name='action_revaluate']" position="attributes">
                 <attribute name="string">Ubah Nilai</attribute>
-                <attribute name="groups">account.group_account_invoice</attribute>
+                <attribute name="groups">base_accounting_kit.group_account_chief</attribute>
             </xpath>
             <xpath expr="//header/button[@name='action_save_model']" position="attributes">
                 <attribute name="string">Simpan sebagai Kategori</attribute>
-                <attribute name="groups">account.group_account_invoice</attribute>
+                <attribute name="groups">base_accounting_kit.group_account_chief</attribute>
             </xpath>
             <xpath expr="//header/button[@name='action_cancel_assets']" position="attributes">
                 <attribute name="string">Batalkan Aset</attribute>
-                <attribute name="groups">account.group_account_invoice</attribute>
+                <attribute name="groups">base_accounting_kit.group_account_chief</attribute>
             </xpath>
             <xpath expr="//header/button[@name='set_to_draft']" position="attributes">
                 <attribute name="string">Kembalikan ke Draf</attribute>
+                <attribute name="groups">dkm_aset.group_asset_manager</attribute>
             </xpath>
             <xpath expr="//button[@name='open_entries']" position="attributes">
                 <attribute name="groups">account.group_account_readonly</attribute>
@@ -59,6 +63,7 @@
                 <attribute name="placeholder">mis. AC Ruang Utama</attribute>
             </xpath>
             <field name="category_id" position="attributes">
+                <attribute name="options">{'no_create': True}</attribute>
                 <attribute name="help">Kategori menentukan akun aset dan apakah aset disusutkan.</attribute>
             </field>
             <field name="date" position="attributes">
@@ -125,7 +130,11 @@
                 </button>
             </div>
             <field name="date" position="after">
-                <field name="dkm_no_depreciation" readonly="state != 'draft'"/>
+                <!-- Depreciating is an accounting decision. -->
+                <field name="dkm_no_depreciation" readonly="state != 'draft'"
+                       groups="base_accounting_kit.group_account_chief"/>
+                <field name="dkm_no_depreciation" readonly="1"
+                       groups="!base_accounting_kit.group_account_chief"/>
                 <field name="dkm_next_maintenance_date" invisible="not dkm_next_maintenance_date"/>
             </field>
             <field name="salvage_value" position="attributes">

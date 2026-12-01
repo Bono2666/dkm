@@ -31,7 +31,14 @@ class TestAsetPerawatan(TransactionCase):
         cls.marbot = cls.env['res.users'].with_context(no_reset_password=True).create({
             'name': "Marbot Uji", 'login': 'marbot_uji', 'dkm_whatsapp': '0812-1111-2222',
             'company_ids': [(6, 0, cls.company.ids)], 'company_id': cls.company.id,
-            'group_ids': [(6, 0, cls.env.ref('account.group_account_invoice').ids)],
+            'group_ids': [(6, 0, cls.env.ref('dkm_aset.group_asset_manager').ids)],
+        })
+        # Like Iqbal and the division heads: full accounting user, not an
+        # asset manager.
+        cls.accountant = cls.env['res.users'].with_context(no_reset_password=True).create({
+            'name': "Bendahara Uji", 'login': 'bdh_uji',
+            'company_ids': [(6, 0, cls.company.ids)], 'company_id': cls.company.id,
+            'group_ids': [(6, 0, cls.env.ref('account.group_account_user').ids)],
         })
         cls.division = cls.env['dkm.division'].create({
             'name': "Rumah Tangga Uji", 'head_id': cls.marbot.id})
@@ -186,11 +193,7 @@ class TestAsetPerawatan(TransactionCase):
         self.assertEqual(asset.value_residual, 12000000.0)
 
     def test_asset_manager_rights(self):
-        bale = self.env['res.users'].with_context(no_reset_password=True).create({
-            'name': "Bale Uji", 'login': 'bale_uji',
-            'company_ids': [(6, 0, self.company.ids)], 'company_id': self.company.id,
-            'group_ids': [(6, 0, self.env.ref('dkm_aset.group_asset_manager').ids)],
-        })
+        bale = self.marbot
         Menu = self.env['ir.ui.menu'].with_user(bale)
         visible = Menu._visible_menu_ids()
         self.assertIn(self.env.ref('dkm_aset.menu_dkm_asset_root').id, visible)
@@ -217,21 +220,82 @@ class TestAsetPerawatan(TransactionCase):
             plan_form.interval_type = 'week'
         plan = plan_form.record
         self.assertEqual(plan.user_id, bale)                       # creator by default
-        self.env['dkm.asset.maintenance.log'].with_user(bale).create({
-            'maintenance_id': self.plan.id, 'date': '2026-11-01'})  # any schedule
+        with Form(self.env['dkm.asset.maintenance.log'].with_user(bale)
+                  .with_context(default_maintenance_id=plan.id)) as log_form:
+            log_form.date = date(2026, 11, 30)
+            log_form.partner_id = self.env['res.partner'].with_user(bale).create(
+                {'name': "Teknisi Karpet"})                        # new technician
+            log_form.cost = 150000.0
+        self.assertEqual(plan.last_date, date(2026, 11, 30))
+        log_form.record.with_user(bale).unlink()
 
-        # Others only read schedules; the person in charge records their own jobs.
+        # Only asset managers receive the reminders.
+        with self.assertRaises(ValidationError):
+            plan.user_id = self.accountant
+
+    def test_other_users_only_read(self):
+        """Iqbal and the division heads (accounting users) and plain users:
+        read assets, schedules and records; no create, edit or delete."""
+        plain = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': "Pengguna Biasa", 'login': 'biasa_uji',
+            'company_ids': [(6, 0, self.company.ids)], 'company_id': self.company.id,
+            'group_ids': [(6, 0, self.env.ref('base.group_user').ids)],
+        })
+        log = self.env['dkm.asset.maintenance.log'].create({
+            'maintenance_id': self.plan.id, 'date': '2026-11-01'})
+        models_ = {
+            'account.asset.asset': self.asset,
+            'dkm.asset.maintenance': self.plan,
+            'dkm.asset.maintenance.log': log,
+            'account.asset.category': self.category,
+        }
+        for user in (self.accountant, plain):
+            for model, record in models_.items():
+                if user == plain and model.startswith('account.asset'):
+                    with self.assertRaises(AccessError, msg=model):
+                        record.with_user(user).read(['name'])
+                    continue
+                with self.subTest(user=user.login, model=model):
+                    record.with_user(user).read(['display_name'])
+                    Model = self.env[model].with_user(user)
+                    for operation in ('create', 'write', 'unlink'):
+                        self.assertFalse(Model.has_access(operation), operation)
         with self.assertRaises(AccessError):
-            self.env['dkm.asset.maintenance'].with_user(self.marbot).create({
-                'name': "Servis Genset", 'asset_id': self.asset.id})
-        log = self.env['dkm.asset.maintenance.log'].with_user(self.marbot).create({
-            'maintenance_id': self.plan.id, 'date': '2026-11-30'})
-        self.assertEqual(self.plan.last_date, date(2026, 11, 30))
+            self.env['dkm.asset.maintenance.log'].with_user(self.accountant).create({
+                'maintenance_id': self.plan.id, 'date': '2026-11-30'})
         with self.assertRaises(AccessError):
-            self.env['dkm.asset.maintenance.log'].with_user(self.marbot).create({
-                'maintenance_id': plan.id, 'date': '2026-11-30'})
-        with self.assertRaises(AccessError):
-            log.with_user(self.marbot).unlink()
+            self.env['account.asset.asset'].with_user(self.accountant).create({
+                'name': "Lemari", 'category_id': self.category.id, 'value': 1.0})
+
+    def _arch(self, user, model, view_type):
+        from lxml import etree
+        views = self.env[model].with_user(user).get_views([(False, view_type)])
+        return etree.fromstring(views['views'][view_type]['arch'])
+
+    def test_buttons_per_role(self):
+        bale, accountant = self.marbot, self.accountant
+        for model in ('account.asset.asset', 'dkm.asset.maintenance',
+                      'dkm.asset.maintenance.log'):
+            for view_type in ('list', 'form'):
+                arch = self._arch(accountant, model, view_type)
+                self.assertIn(arch.get('create'), ('0', 'false', 'False'), (model, view_type))
+                self.assertNotEqual(self._arch(bale, model, view_type).get('create'), '0')
+
+        def buttons(user, model):
+            return {b.get('name') for b in self._arch(user, model, 'form').xpath('//header/button')}
+        self.assertFalse(buttons(accountant, 'dkm.asset.maintenance'))
+        self.assertEqual(buttons(bale, 'dkm.asset.maintenance'),
+                         {'action_record_done', 'action_send_reminder_now'})
+        self.assertFalse(buttons(accountant, 'account.asset.asset'))
+        self.assertEqual(buttons(bale, 'account.asset.asset'), {'validate', 'set_to_draft'})
+        self.assertIn('set_to_close', buttons(self.env.user, 'account.asset.asset'))
+
+        # Bale sees, but does not switch, "Tanpa Penyusutan"; no bill link.
+        field = self._arch(bale, 'account.asset.asset', 'form').xpath(
+            "//field[@name='dkm_no_depreciation']")
+        self.assertEqual([f.get('readonly') for f in field], ['1'])
+        self.assertFalse(self._arch(bale, 'dkm.asset.maintenance.log', 'form').xpath(
+            "//field[@name='bill_id']"))
 
     def test_defaults_and_indonesian_labels(self):
         form = Form(self.env['account.asset.asset'])

@@ -21,17 +21,19 @@ Jadwal Perawatan Aset
   aset hanya dicatat sebagai inventaris (nilai perolehan), tanpa jurnal
   beban penyusutan. Memilih Kategori Aset pada baris tagihan langsung
   mengarahkan ke akun aset dan membuat asetnya.
-* Grup "Aset & Perawatan / Pengelola" dan aplikasi Aset: pengelola mencatat
-  aset (tanpa isian akuntansi), membuat jadwal dan mencatat perawatan tanpa
-  akses ke aplikasi Keuangan. Pengguna lain hanya melihat jadwal; petugas
-  sebuah jadwal tetap boleh mencatat perawatannya. Pelepasan aset dan
-  isian akuntansi tetap di Bendahara.
+* Grup "Aset & Perawatan / Pengelola" dan aplikasi Aset: hanya pengelola
+  yang membuat, mengubah, mengonfirmasi dan menghapus aset, jadwal dan
+  riwayat perawatan, serta menjadi petugas penerima pengingat (form aset
+  tanpa isian akuntansi; boleh menambah kontak teknisi). Pengguna lain,
+  termasuk Bendahara dan kepala divisi, hanya melihat. Penyusutan,
+  pelepasan, perubahan nilai dan kategori aset khusus Chief Accountant
+  (admin). Aset dari baris tagihan tetap dibuat otomatis.
 * Form aset menampilkan tombol Perawatan dan tanggal perawatan berikutnya.
 """,
     'author': 'DKM',
     'license': 'LGPL-3',
     'category': 'Accounting/Accounting',
-    'version': '20.0.1.4.0',
+    'version': '20.0.1.5.0',
     'depends': ['dkm_masjid', 'dkm_approval_whatsapp'],
     'data': [
         'security/groups.xml',

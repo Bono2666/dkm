@@ -36,9 +36,11 @@ class DkmAssetMaintenance(models.Model):
     division_id = fields.Many2one('dkm.division', string="Divisi")
     user_id = fields.Many2one(
         'res.users', string="Petugas", required=True, tracking=True,
-        default=lambda self: self.env.user, domain="[('share', '=', False)]",
-        help="Menerima pengingat lewat WhatsApp dan aktivitas To-Do di Odoo, dan "
-             "boleh mencatat perawatan jadwal ini.")
+        default=lambda self: self._dkm_default_user(),
+        domain=lambda self: [('share', '=', False),
+                             ('all_group_ids', 'in', self._dkm_manager_group().ids)],
+        help="Pengelola Aset yang menerima pengingat lewat WhatsApp dan aktivitas "
+             "To-Do di Odoo.")
     interval_number = fields.Integer("Setiap", default=1, required=True)
     interval_type = fields.Selection(INTERVAL_TYPES, string="Satuan", default='month',
                                      required=True)
@@ -64,6 +66,22 @@ class DkmAssetMaintenance(models.Model):
         'CHECK (interval_number > 0)', "Interval perawatan harus lebih dari 0.")
     _remind_positive = models.Constraint(
         'CHECK (remind_days >= 0)', "Hari pengingat tidak boleh negatif.")
+
+    def _dkm_manager_group(self):
+        return self.env.ref('dkm_aset.group_asset_manager')
+
+    def _dkm_default_user(self):
+        user = self.env.user
+        return user if user.has_group('dkm_aset.group_asset_manager') else False
+
+    @api.constrains('user_id')
+    def _check_user_id(self):
+        group = self._dkm_manager_group()
+        for plan in self:
+            if group not in plan.user_id.sudo().all_group_ids:
+                raise ValidationError(_(
+                    "Petugas perawatan harus Pengelola Aset; %s belum memiliki hak itu.",
+                    plan.user_id.name))
 
     def _dkm_interval(self):
         self.ensure_one()
@@ -136,10 +154,8 @@ class DkmAssetMaintenance(models.Model):
         """Keep the last date in step with the history; a newly recorded job
         also closes the open To-Do. A backdated entry never moves the last
         date backwards, a corrected or deleted one may."""
-        # The person in charge may record a job without write access to
-        # the schedule itself.
         todo = self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)
-        for plan in self.sudo():
+        for plan in self:
             dates = plan.log_ids.mapped('date')
             if not dates:
                 continue

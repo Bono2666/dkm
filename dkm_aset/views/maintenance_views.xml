@@ -30,7 +30,8 @@
             <form>
                 <header>
                     <button name="action_record_done" type="object" string="Catat Perawatan"
-                            class="oe_highlight" invisible="not id"/>
+                            class="oe_highlight" invisible="not id"
+                            groups="dkm_aset.group_asset_manager"/>
                     <button name="action_send_reminder_now" type="object"
                             groups="dkm_aset.group_asset_manager"
                             string="Kirim Pengingat Sekarang" invisible="not id"
@@ -78,7 +79,7 @@
                                     <field name="description"/>
                                     <field name="partner_id"/>
                                     <field name="cost" sum="Total"/>
-                                    <field name="bill_id" optional="show"/>
+                                    <field name="bill_id" optional="show" groups="account.group_account_readonly"/>
                                     <field name="user_id" optional="hide"/>
                                     <field name="currency_id" column_invisible="True"/>
                                 </list>
@@ -154,7 +155,7 @@
                 <field name="description" optional="show"/>
                 <field name="partner_id" optional="show"/>
                 <field name="cost" sum="Total"/>
-                <field name="bill_id" optional="show"/>
+                <field name="bill_id" optional="show" groups="account.group_account_readonly"/>
                 <field name="user_id" optional="hide"/>
                 <field name="currency_id" column_invisible="True"/>
             </list>
@@ -174,7 +175,7 @@
                             <field name="date"/>
                         </group>
                         <group>
-                            <field name="bill_id" options="{'no_create': True}"/>
+                            <field name="bill_id" options="{'no_create': True}" groups="account.group_account_readonly"/>
                             <field name="partner_id"/>
                             <field name="cost"/>
                             <field name="user_id" invisible="not id"/>
