@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- base_accounting_kit lets every invoicing user create assets (for
+         the assets a posted bill makes). Only the asset managers record
+         assets by hand; bills still make theirs (see asset_create). -->
+    <record id="base_accounting_kit.access_account_asset_asset_invoicing_payment" model="ir.access">
+        <field name="operation">r</field>
+    </record>
+</odoo>

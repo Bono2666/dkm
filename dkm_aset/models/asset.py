@@ -74,3 +74,12 @@ class AccountAssetAsset(models.Model):
             'domain': [('asset_id', '=', self.id)],
             'context': {'default_asset_id': self.id},
         }
+
+
+class AccountMoveLine(models.Model):
+    _inherit = 'account.move.line'
+
+    def asset_create(self):
+        """A posted bill line with an asset category makes its asset even
+        when the treasurer or approver posting it may only read assets."""
+        return super(AccountMoveLine, self.sudo()).asset_create()

@@ -152,8 +152,20 @@ class TestAsetPerawatan(TransactionCase):
         self.assertEqual(self.asset.value_residual, 8000000.0)
 
     def test_bill_creates_asset(self):
+        # The treasurer reads assets but does not record them by hand ...
+        treasurer = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': "Bendahara Aset", 'login': 'bdh_aset',
+            'company_ids': [(6, 0, self.company.ids)], 'company_id': self.company.id,
+            'group_ids': [(6, 0, self.env.ref('account.group_account_user').ids)],
+        })
+        self.assertTrue(self.asset.with_user(treasurer).name)
+        with self.assertRaises(AccessError):
+            self.env['account.asset.asset'].with_user(treasurer).create({
+                'name': "Lemari", 'category_id': self.category.id, 'value': 1.0})
+        # ... while the bills they post still make their assets.
         vendor = self.env['res.partner'].create({'name': "Toko Elektronik Uji"})
-        form = Form(self.env['account.move'].with_context(default_move_type='in_invoice'))
+        form = Form(self.env['account.move'].with_user(treasurer)
+                    .with_context(default_move_type='in_invoice'))
         form.partner_id = vendor
         form.invoice_date = fields.Date.today()
         form.dkm_division_id = self.division
@@ -164,6 +176,7 @@ class TestAsetPerawatan(TransactionCase):
         bill = form.save()
         self.assertEqual(bill.invoice_line_ids.account_id.code, '12210420')
         bill.action_post()
+        bill = bill.sudo()
         asset = self.env['account.asset.asset'].search([('invoice_id', '=', bill.id)])
         self.assertEqual(asset.name, "Sound System Masjid")
         self.assertEqual(asset.category_id, self.category)
