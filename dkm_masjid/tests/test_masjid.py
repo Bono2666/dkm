@@ -803,4 +803,8 @@ class TestMasjid(TransactionCase):
         apps = [self.env.ref(x, raise_if_not_found=False)
                 for x in ('account.menu_finance', 'hr.menu_hr_root', 'mail.menu_root_discuss')]
         apps = [m.id for m in apps if m]
-        self.assertEqual(order[:len(apps)], apps)
+        # Keuangan first, then Karyawan and Diskusi in that order (other DKM
+        # apps, e.g. Aset, may sit between them).
+        self.assertEqual(order[0], apps[0])
+        positions = [order.index(app) for app in apps]
+        self.assertEqual(positions, sorted(positions))

@@ -50,6 +50,16 @@ class DkmMasjidSetup(models.AbstractModel):
                     'method_number': 1, 'method_period': 12,
                 })
 
+    @api.model
+    def _app_order(self):
+        """Aset right after Keuangan: the asset manager, who has no finance
+        app, lands on it after login."""
+        order = super()._app_order()
+        finance = 'account.menu_finance'
+        index = order.index(finance) + 1 if finance in order else 0
+        order.insert(index, 'dkm_aset.menu_dkm_asset_root')
+        return order
+
     def _setup_accounting(self, companies):
         res = super()._setup_accounting(companies)
         self._setup_asset_categories(companies)

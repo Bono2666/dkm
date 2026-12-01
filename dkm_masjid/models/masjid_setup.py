@@ -626,10 +626,15 @@ class DkmMasjidSetup(models.AbstractModel):
                 menu.sudo().group_ids = admin
 
     @api.model
+    def _app_order(self):
+        """xmlids of the first apps, in order; modules insert theirs."""
+        return list(APP_ORDER)
+
+    @api.model
     def _apply_app_order(self):
         """Called from data/labels.xml on every install and upgrade: the app
         menu starts with Keuangan, Karyawan, Diskusi."""
-        for sequence, xmlid in enumerate(APP_ORDER, start=1):
+        for sequence, xmlid in enumerate(self._app_order(), start=1):
             menu = self.env.ref(xmlid, raise_if_not_found=False)
             if menu:
                 menu.sudo().sequence = sequence

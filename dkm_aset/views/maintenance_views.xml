@@ -217,7 +217,7 @@
     </record>
 
     <!-- Aset app: the asset manager's home (no Keuangan app for them). -->
-    <menuitem id="menu_dkm_asset_root" name="Aset" sequence="4"
+    <menuitem id="menu_dkm_asset_root" name="Aset" sequence="2"
               web_icon="dkm_aset,static/description/icon.png"
               groups="dkm_aset.group_asset_manager"/>
     <menuitem id="menu_dkm_asset_assets" name="Aset Tetap" parent="menu_dkm_asset_root"

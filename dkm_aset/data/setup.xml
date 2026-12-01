@@ -4,4 +4,6 @@
          the Indonesian asset labels (reset when the asset models reload). -->
     <function model="dkm.masjid.setup" name="_setup_asset_categories"/>
     <function model="dkm.masjid.setup" name="_apply_asset_labels"/>
+    <!-- Keuangan, Aset, Karyawan, Diskusi -->
+    <function model="dkm.masjid.setup" name="_apply_app_order"/>
 </odoo>

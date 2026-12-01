@@ -317,3 +317,15 @@ class TestAsetPerawatan(TransactionCase):
         self.assertEqual(arch.xpath("//notebook/page[1]")[0].get('string'), "Akuntansi")
         self.assertIn("bulan", etree.tostring(arch, encoding='unicode'))
         self.assertNotIn("months", etree.tostring(arch, encoding='unicode'))
+
+    def test_aset_app_before_karyawan(self):
+        roots = self.env['ir.ui.menu'].search([('parent_id', '=', False)])
+        order = [m.id for m in roots.sorted(lambda m: (m.sequence, m.id))]
+        expected = [self.env.ref(x, raise_if_not_found=False) for x in (
+            'account.menu_finance', 'dkm_aset.menu_dkm_asset_root', 'hr.menu_hr_root')]
+        expected = [m.id for m in expected if m]
+        self.assertEqual(order[:len(expected)], expected)
+        aset = self.env.ref('dkm_aset.menu_dkm_asset_root').id
+        # Bale (no finance app) gets the Aset app first after login.
+        apps = self.env['ir.ui.menu'].with_user(self.marbot).load_menus_root()['children']
+        self.assertEqual(apps[0]['id'], aset)
