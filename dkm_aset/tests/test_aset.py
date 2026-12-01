@@ -219,3 +219,24 @@ class TestAsetPerawatan(TransactionCase):
                 'maintenance_id': plan.id, 'date': '2026-11-30'})
         with self.assertRaises(AccessError):
             log.with_user(self.marbot).unlink()
+
+    def test_defaults_and_indonesian_labels(self):
+        form = Form(self.env['account.asset.asset'])
+        self.assertTrue(form.dkm_no_depreciation)                   # before a category
+        self.assertTrue(self.env['account.asset.category'].new({}).dkm_no_depreciation)
+
+        Asset = self.env['account.asset.asset'].with_context(lang='id_ID')
+        fields_ = Asset.fields_get(['name', 'category_id', 'value', 'salvage_value',
+                                    'account_asset_id', 'state'], ['string', 'selection'])
+        self.assertEqual(fields_['name']['string'], "Nama Aset")
+        self.assertEqual(fields_['category_id']['string'], "Kategori Aset")
+        self.assertEqual(fields_['salvage_value']['string'], "Nilai Residu")
+        self.assertEqual(fields_['account_asset_id']['string'], "Akun Aset")
+        self.assertEqual(dict(fields_['state']['selection'])['open'], "Berjalan")
+
+        from lxml import etree
+        arch = etree.fromstring(Asset.get_views([(False, 'form')])['views']['form']['arch'])
+        self.assertEqual(arch.xpath("//header/button[@name='validate']")[0].get('string'), "Konfirmasi")
+        self.assertEqual(arch.xpath("//notebook/page[1]")[0].get('string'), "Akuntansi")
+        self.assertIn("bulan", etree.tostring(arch, encoding='unicode'))
+        self.assertNotIn("months", etree.tostring(arch, encoding='unicode'))

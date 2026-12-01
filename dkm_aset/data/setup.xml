@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Every install/upgrade: asset categories without depreciation. -->
+    <!-- Every install/upgrade: asset categories without depreciation, and
+         the Indonesian asset labels (reset when the asset models reload). -->
     <function model="dkm.masjid.setup" name="_setup_asset_categories"/>
+    <function model="dkm.masjid.setup" name="_apply_asset_labels"/>
 </odoo>

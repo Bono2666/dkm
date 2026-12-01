@@ -6,7 +6,7 @@ class AccountAssetCategory(models.Model):
     _inherit = 'account.asset.category'
 
     dkm_no_depreciation = fields.Boolean(
-        "Tanpa Penyusutan",
+        "Tanpa Penyusutan", default=True,
         help="Aset kategori ini hanya dicatat sebagai inventaris dengan nilai "
              "perolehan; tidak ada jurnal beban penyusutan.")
 
@@ -36,11 +36,17 @@ class AccountAssetAsset(models.Model):
                     vals.setdefault(key, value)
         return super().create(vals_list)
 
-    @api.depends('category_id')
+    @api.depends('category_id', 'type')
     def _compute_dkm_no_depreciation(self):
+        """From the category; without one, assets are not depreciated (the
+        mosque's choice), revenue recognition always runs."""
         for asset in self:
-            if asset.category_id:
+            if asset.type == 'sale':
+                asset.dkm_no_depreciation = False
+            elif asset.category_id:
                 asset.dkm_no_depreciation = asset.category_id.dkm_no_depreciation
+            else:
+                asset.dkm_no_depreciation = True
 
     @api.depends('dkm_maintenance_ids.next_date', 'dkm_maintenance_ids.active')
     def _compute_dkm_maintenance(self):

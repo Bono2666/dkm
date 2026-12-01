@@ -31,7 +31,7 @@ Jadwal Perawatan Aset
     'author': 'DKM',
     'license': 'LGPL-3',
     'category': 'Accounting/Accounting',
-    'version': '20.0.1.2.0',
+    'version': '20.0.1.3.0',
     'depends': ['dkm_masjid', 'dkm_approval_whatsapp'],
     'data': [
         'security/groups.xml',

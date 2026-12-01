@@ -54,3 +54,89 @@ class DkmMasjidSetup(models.AbstractModel):
         res = super()._setup_accounting(companies)
         self._setup_asset_categories(companies)
         return res
+
+
+# Indonesian labels of the asset fields (base_accounting_kit is English
+# only). Upgrading a module that extends these models resets the field
+# translations, so they are written again on every install/upgrade of
+# dkm_aset (data/setup.xml), after the models are loaded.
+_ACCOUNT_LABELS = {
+    'account_asset_id': ("Akun Aset", "Akun aset tetap di Laporan Posisi Keuangan, "
+                                      "dicatat sebesar nilai perolehan."),
+    'account_depreciation_id': ("Akun Akumulasi Penyusutan",
+                                "Akun pengurang nilai aset pada jurnal penyusutan."),
+    'account_depreciation_expense_id': ("Akun Beban Penyusutan",
+                                        "Akun beban pada jurnal penyusutan setiap periode."),
+    'account_disposal_id': ("Akun Laba/Rugi Pelepasan",
+                            "Akun selisih nilai saat aset dijual atau dibuang."),
+    'account_analytic_id': ("Akun Analitik", None),
+    'journal_id': ("Jurnal", None),
+    'company_id': ("Masjid", None),
+    'currency_id': ("Mata Uang", None),
+    'active': ("Aktif", None),
+    'type': ("Jenis", None),
+    'method': ("Metode Penyusutan", "Garis Lurus: nilai dibagi rata per periode. "
+                                    "Saldo Menurun: nilai sisa dikali faktor."),
+    'method_time': ("Dasar Waktu", "Jumlah Penyusutan: sebanyak jumlah yang diisi. "
+                                   "Tanggal Akhir: sampai tanggal tertentu."),
+    'method_number': ("Jumlah Penyusutan", "Berapa kali penyusutan dibukukan sampai habis."),
+    'method_period': ("Periode (bulan)", "Jarak antar penyusutan, dalam bulan."),
+    'method_end': ("Tanggal Akhir", None),
+    'method_progress_factor': ("Faktor Saldo Menurun", None),
+    'prorata': ("Prorata", "Penyusutan pertama dihitung sejak tanggal perolehan, "
+                           "bukan dari awal periode."),
+    'open_asset': ("Konfirmasi Otomatis", "Aset yang dibuat dari tagihan langsung dikonfirmasi."),
+    'group_entries': ("Gabungkan Jurnal", "Jurnal penyusutan digabung per kategori."),
+}
+ASSET_FIELD_LABELS = {
+    'account.asset.asset': dict(_ACCOUNT_LABELS, **{
+        'name': ("Nama Aset", None),
+        'code': ("Kode Inventaris", None),
+        'category_id': ("Kategori Aset", "Kategori menentukan akun aset dan apakah aset disusutkan."),
+        'date': ("Tanggal Perolehan", "Tanggal aset dibeli atau diterima."),
+        'value': ("Nilai Perolehan", "Harga beli, atau perkiraan nilai wajar untuk aset wakaf/hibah."),
+        'salvage_value': ("Nilai Residu", "Perkiraan nilai di akhir masa manfaat yang tidak disusutkan."),
+        'value_residual': ("Nilai Sisa", "Nilai perolehan dikurangi penyusutan yang sudah dibukukan."),
+        'partner_id': ("Vendor/Donatur", None),
+        'invoice_id': ("Tagihan", None),
+        'note': ("Catatan", None),
+        'state': ("Status", "Draf: belum dikonfirmasi. Berjalan: aset dipakai. "
+                            "Selesai: aset sudah dijual, dibuang, atau habis disusutkan."),
+        'pause_date': ("Dijeda Sejak", None),
+        'entry_count': ("Jurnal", None),
+        'depreciation_line_ids': ("Jadwal Penyusutan", None),
+    }),
+    'account.asset.category': dict(_ACCOUNT_LABELS, **{
+        'name': ("Kategori Aset", None),
+        'price': ("Harga", None),
+    }),
+}
+ASSET_SELECTION_LABELS = {
+    'state': {'draft': "Draf", 'open': "Berjalan", 'paused': "Dijeda",
+              'close': "Selesai", 'cancelled': "Dibatalkan"},
+    'method': {'linear': "Garis Lurus", 'degressive': "Saldo Menurun"},
+    'method_time': {'number': "Jumlah Penyusutan", 'end': "Tanggal Akhir"},
+    'type': {'purchase': "Aset", 'sale': "Pendapatan Ditangguhkan"},
+}
+
+
+class DkmMasjidSetupLabels(models.AbstractModel):
+    _inherit = 'dkm.masjid.setup'
+
+    @api.model
+    def _apply_asset_labels(self):
+        if 'id_ID' not in dict(self.env['res.lang'].get_installed()):
+            return
+        Fields = self.env['ir.model.fields'].sudo()
+        Selection = self.env['ir.model.fields.selection'].sudo()
+        for model, labels in ASSET_FIELD_LABELS.items():
+            for fname, (label, help_text) in labels.items():
+                field = Fields._get(model, fname)
+                if not field:
+                    continue
+                field.update_field_translations('field_description', {'id_ID': label})
+                if help_text:
+                    field.update_field_translations('help', {'id_ID': help_text})
+                for value, name in ASSET_SELECTION_LABELS.get(fname, {}).items():
+                    Selection.search([('field_id', '=', field.id), ('value', '=', value)]) \
+                        .update_field_translations('name', {'id_ID': name})

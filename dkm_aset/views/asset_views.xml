@@ -1,48 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- base_accounting_kit is English only: the asset form's buttons,
+         tabs and section titles are worded here, field labels in
+         models/masjid_setup.py. -->
     <record id="account_asset_asset_view_form" model="ir.ui.view">
         <field name="name">account.asset.asset.form.dkm.aset</field>
         <field name="model">account.asset.asset</field>
         <field name="inherit_id" ref="base_accounting_kit.account_asset_asset_view_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='validate']" position="attributes">
+                <attribute name="string">Konfirmasi</attribute>
+            </xpath>
             <button name="compute_depreciation_board" position="attributes">
+                <attribute name="string">Hitung Penyusutan</attribute>
                 <attribute name="invisible">state != 'draft' or dkm_no_depreciation</attribute>
             </button>
             <xpath expr="//header/button[@type='action']" position="attributes">
+                <attribute name="string">Ubah Penyusutan</attribute>
                 <attribute name="invisible">state != 'open' or dkm_no_depreciation</attribute>
                 <attribute name="groups">account.group_account_invoice</attribute>
             </xpath>
             <!-- The asset manager (Bale) has no accounting rights: accounting
                  fields, entries and disposal stay with the treasurer. -->
             <xpath expr="//header/button[@name='pause']" position="attributes">
+                <attribute name="string">Jeda</attribute>
                 <attribute name="groups">account.group_account_invoice</attribute>
             </xpath>
             <xpath expr="//header/button[@name='resume']" position="attributes">
+                <attribute name="string">Lanjutkan</attribute>
                 <attribute name="groups">account.group_account_invoice</attribute>
             </xpath>
             <xpath expr="//header/button[@name='set_to_close']" position="attributes">
+                <attribute name="string">Jual atau Buang</attribute>
                 <attribute name="groups">account.group_account_invoice</attribute>
             </xpath>
             <xpath expr="//header/button[@name='action_revaluate']" position="attributes">
+                <attribute name="string">Ubah Nilai</attribute>
                 <attribute name="groups">account.group_account_invoice</attribute>
             </xpath>
             <xpath expr="//header/button[@name='action_save_model']" position="attributes">
+                <attribute name="string">Simpan sebagai Kategori</attribute>
                 <attribute name="groups">account.group_account_invoice</attribute>
             </xpath>
             <xpath expr="//header/button[@name='action_cancel_assets']" position="attributes">
+                <attribute name="string">Batalkan Aset</attribute>
                 <attribute name="groups">account.group_account_invoice</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='set_to_draft']" position="attributes">
+                <attribute name="string">Kembalikan ke Draf</attribute>
             </xpath>
             <xpath expr="//button[@name='open_entries']" position="attributes">
                 <attribute name="groups">account.group_account_readonly</attribute>
             </xpath>
+            <field name="entry_count" position="attributes">
+                <attribute name="string">Jurnal</attribute>
+            </field>
+            <xpath expr="//div[hasclass('oe_title')]/h1/field[@name='name']" position="attributes">
+                <attribute name="placeholder">mis. AC Ruang Utama</attribute>
+            </xpath>
+            <field name="category_id" position="attributes">
+                <attribute name="help">Kategori menentukan akun aset dan apakah aset disusutkan.</attribute>
+            </field>
+            <field name="date" position="attributes">
+                <attribute name="help">Tanggal aset dibeli atau diterima.</attribute>
+            </field>
+            <field name="value" position="attributes">
+                <attribute name="help">Harga beli, atau perkiraan nilai wajar untuk aset wakaf/hibah.</attribute>
+            </field>
+            <field name="partner_id" position="attributes">
+                <attribute name="string">Vendor/Donatur</attribute>
+            </field>
             <field name="invoice_id" position="attributes">
+                <attribute name="string">Tagihan</attribute>
                 <attribute name="groups">account.group_account_readonly</attribute>
             </field>
             <xpath expr="//notebook/page[1]" position="attributes">
+                <attribute name="string">Akuntansi</attribute>
                 <attribute name="groups">account.group_account_readonly</attribute>
             </xpath>
             <xpath expr="//notebook/page[2]" position="attributes">
+                <attribute name="string">Jadwal Penyusutan</attribute>
                 <attribute name="groups">account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='journal_id']]" position="attributes">
+                <attribute name="string">Akun &amp; Jurnal</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='method_time']]" position="attributes">
+                <attribute name="string">Periode</attribute>
+                <attribute name="invisible">dkm_no_depreciation</attribute>
+            </xpath>
+            <field name="method_time" position="attributes">
+                <attribute name="string">Dasar Waktu</attribute>
+            </field>
+            <xpath expr="//group/field[@name='method_number']" position="attributes">
+                <attribute name="string">Jumlah Penyusutan</attribute>
+            </xpath>
+            <xpath expr="//label[@for='method_period']" position="attributes">
+                <attribute name="string">Satu Penyusutan Setiap</attribute>
+            </xpath>
+            <xpath expr="//div[field[@name='method_period']]" position="replace">
+                <div>
+                    <field name="method_period" nolabel="1" invisible="not type" class="oe_inline"
+                           readonly="state != 'draft'"/>
+                    bulan
+                </div>
+            </xpath>
+            <xpath expr="//group[field[@name='open_asset']]" position="attributes">
+                <attribute name="string">Opsi Lain</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='method']]" position="attributes">
+                <attribute name="string">Metode Penyusutan</attribute>
+                <attribute name="invisible">type == 'sale' or dkm_no_depreciation</attribute>
+            </xpath>
+            <xpath expr="//field[@name='depreciation_line_ids']/list/field[@name='amount']" position="attributes">
+                <attribute name="string">Penyusutan</attribute>
+            </xpath>
+            <xpath expr="//field[@name='depreciation_line_ids']/list/field[@name='remaining_value']" position="attributes">
+                <attribute name="string">Nilai Sisa</attribute>
             </xpath>
             <div name="button_box" position="inside">
                 <button name="action_dkm_view_maintenance" type="object"
@@ -57,12 +131,6 @@
             <field name="salvage_value" position="attributes">
                 <attribute name="invisible">type == 'sale' or dkm_no_depreciation</attribute>
             </field>
-            <xpath expr="//group[field[@name='method_time']]" position="attributes">
-                <attribute name="invisible">dkm_no_depreciation</attribute>
-            </xpath>
-            <xpath expr="//group[field[@name='method']]" position="attributes">
-                <attribute name="invisible">type == 'sale' or dkm_no_depreciation</attribute>
-            </xpath>
         </field>
     </record>
 
@@ -71,9 +139,37 @@
         <field name="model">account.asset.asset</field>
         <field name="inherit_id" ref="base_accounting_kit.account_asset_asset_view_tree"/>
         <field name="arch" type="xml">
+            <field name="partner_id" position="attributes">
+                <attribute name="string">Vendor/Donatur</attribute>
+            </field>
             <list position="inside">
                 <field name="dkm_next_maintenance_date" optional="show"/>
             </list>
+        </field>
+    </record>
+
+    <record id="account_asset_asset_view_search" model="ir.ui.view">
+        <field name="name">account.asset.asset.search.dkm.aset</field>
+        <field name="model">account.asset.asset</field>
+        <field name="inherit_id" ref="base_accounting_kit.account_asset_asset_view_search"/>
+        <field name="arch" type="xml">
+            <field name="name" position="attributes">
+                <attribute name="string">Aset</attribute>
+            </field>
+            <xpath expr="//search/filter[1]" position="attributes">
+                <attribute name="string">Aktif</attribute>
+                <attribute name="help">Aset berstatus Draf dan Berjalan</attribute>
+            </xpath>
+            <xpath expr="//search/filter[2]" position="attributes">
+                <attribute name="string">Selesai</attribute>
+                <attribute name="help">Aset yang sudah dijual, dibuang, atau habis disusutkan</attribute>
+            </xpath>
+            <xpath expr="//group/filter[@name='date']" position="attributes">
+                <attribute name="string">Bulan Perolehan</attribute>
+            </xpath>
+            <xpath expr="//group/filter[@name='category_id']" position="attributes">
+                <attribute name="string">Kategori</attribute>
+            </xpath>
         </field>
     </record>
 
@@ -82,13 +178,42 @@
         <field name="model">account.asset.category</field>
         <field name="inherit_id" ref="base_accounting_kit.account_asset_category_view_form"/>
         <field name="arch" type="xml">
-            <field name="name" position="after">
+            <xpath expr="//label[@for='name'][1]" position="attributes">
+                <attribute name="string">Kategori Aset</attribute>
+            </xpath>
+            <field name="name" position="attributes">
+                <attribute name="placeholder">mis. Peralatan Elektronik</attribute>
+            </field>
+            <field name="price" position="after">
                 <field name="dkm_no_depreciation" invisible="type == 'sale'"/>
             </field>
+            <xpath expr="//group[field[@name='journal_id']]" position="attributes">
+                <attribute name="string">Akun &amp; Jurnal</attribute>
+            </xpath>
             <xpath expr="//group[field[@name='method_time']]" position="attributes">
+                <attribute name="string">Periode</attribute>
                 <attribute name="invisible">dkm_no_depreciation</attribute>
             </xpath>
+            <field name="method_time" position="attributes">
+                <attribute name="string">Dasar Waktu</attribute>
+            </field>
+            <field name="method_number" position="attributes">
+                <attribute name="string">Jumlah Penyusutan</attribute>
+            </field>
+            <xpath expr="//label[@for='method_period']" position="attributes">
+                <attribute name="string">Satu Penyusutan Setiap</attribute>
+            </xpath>
+            <xpath expr="//div[field[@name='method_period']]" position="replace">
+                <div>
+                    <field name="method_period" nolabel="1" invisible="not type" class="oe_inline"/>
+                    bulan
+                </div>
+            </xpath>
+            <xpath expr="//group[field[@name='open_asset']]" position="attributes">
+                <attribute name="string">Opsi Lain</attribute>
+            </xpath>
             <xpath expr="//group[field[@name='method']]" position="attributes">
+                <attribute name="string">Metode Penyusutan</attribute>
                 <attribute name="invisible">type == 'sale' or dkm_no_depreciation</attribute>
             </xpath>
         </field>
