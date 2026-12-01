@@ -16,16 +16,22 @@ Jadwal Perawatan Aset
   diulang tiap 7 hari selama terlambat. Pengingat dikirim ke WhatsApp
   petugas (Fonnte, memakai pengaturan Approval via WhatsApp) dan dibuat
   sebagai aktivitas To-Do di Odoo.
+* Kategori aset Tanah, Bangunan, Peralatan Elektronik, Perlengkapan &
+  Mebel dan Kendaraan dibuat otomatis dengan pilihan "Tanpa Penyusutan":
+  aset hanya dicatat sebagai inventaris (nilai perolehan), tanpa jurnal
+  beban penyusutan. Memilih Kategori Aset pada baris tagihan langsung
+  mengarahkan ke akun aset dan membuat asetnya.
 * Form aset menampilkan tombol Perawatan dan tanggal perawatan berikutnya.
 """,
     'author': 'DKM',
     'license': 'LGPL-3',
     'category': 'Accounting/Accounting',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'depends': ['dkm_masjid', 'dkm_approval_whatsapp'],
     'data': [
         'security/ir.access.csv',
         'data/cron.xml',
+        'data/setup.xml',
         'views/maintenance_views.xml',
         'views/asset_views.xml',
     ],

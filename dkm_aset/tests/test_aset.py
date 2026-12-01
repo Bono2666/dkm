@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 from datetime import date
+
+from odoo import fields
 from unittest.mock import patch
 
 from odoo.exceptions import ValidationError
@@ -23,7 +25,6 @@ class TestAsetPerawatan(TransactionCase):
         cls.env['account.chart.template'].try_loading('id', cls.company, install_demo=False)
         cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=cls.company.ids))
         cls.env.company = cls.company
-        Account = cls.env['account.account']
         Param = cls.env['ir.config_parameter'].sudo()
         Param.set_bool(PARAM_ENABLED, True)
         Param.set_str(PARAM_TOKEN, 'test-token')
@@ -34,19 +35,14 @@ class TestAsetPerawatan(TransactionCase):
         })
         cls.division = cls.env['dkm.division'].create({
             'name': "Rumah Tangga Uji", 'head_id': cls.marbot.id})
-        cls.asset = cls.env['account.asset.asset'].create({
-            'name': "AC Ruang Utama", 'code': "AC-01", 'value': 8000000.0,
-            'company_id': cls.company.id,
-            'account_asset_id': Account.search([('account_type', '=', 'asset_fixed'),
-                                                ('company_ids', 'in', cls.company.id)], limit=1).id,
-            'account_depreciation_id': Account.search([('account_type', '=', 'asset_fixed'),
-                                                       ('company_ids', 'in', cls.company.id)], limit=1).id,
-            'account_depreciation_expense_id': Account.search(
-                [('account_type', '=', 'expense_depreciation'),
-                 ('company_ids', 'in', cls.company.id)], limit=1).id,
-            'journal_id': cls.env['account.journal'].search(
-                [('type', '=', 'general'), ('company_id', '=', cls.company.id)], limit=1).id,
-        })
+        cls.category = cls.env['account.asset.category'].search([
+            ('name', '=', "Peralatan Elektronik"), ('company_id', '=', cls.company.id)])
+        form = Form(cls.env['account.asset.asset'])
+        form.name = "AC Ruang Utama"
+        form.code = "AC-01"
+        form.category_id = cls.category
+        form.value = 8000000.0
+        cls.asset = form.save()
         cls.plan = cls.env['dkm.asset.maintenance'].create({
             'name': "Servis AC", 'asset_id': cls.asset.id, 'division_id': cls.division.id,
             'interval_number': 3, 'interval_type': 'month', 'last_date': '2026-09-15',
@@ -137,3 +133,41 @@ class TestAsetPerawatan(TransactionCase):
     def test_closed_asset_not_reminded(self):
         self.asset.state = 'close'
         self.assertEqual(self._run_cron(date(2026, 12, 15)), [])
+
+    def test_asset_categories_without_depreciation(self):
+        Category = self.env['account.asset.category']
+        categories = Category.search([('company_id', '=', self.company.id)])
+        self.assertEqual(sorted(categories.mapped('name')),
+                         ["Bangunan", "Kendaraan", "Peralatan Elektronik",
+                          "Perlengkapan & Mebel", "Tanah"])
+        self.assertTrue(all(categories.mapped('dkm_no_depreciation')))
+        self.assertEqual(self.category.account_asset_id.code, '12210420')
+        self.env['dkm.masjid.setup']._setup_asset_categories()       # idempotent
+        self.assertEqual(Category.search_count([('company_id', '=', self.company.id)]), 5)
+
+        self.assertTrue(self.asset.dkm_no_depreciation)
+        self.asset.validate()
+        self.assertEqual(self.asset.state, 'open')
+        self.assertFalse(self.asset.depreciation_line_ids)
+        self.assertEqual(self.asset.value_residual, 8000000.0)
+
+    def test_bill_creates_asset(self):
+        vendor = self.env['res.partner'].create({'name': "Toko Elektronik Uji"})
+        form = Form(self.env['account.move'].with_context(default_move_type='in_invoice'))
+        form.partner_id = vendor
+        form.invoice_date = fields.Date.today()
+        form.dkm_division_id = self.division
+        with form.invoice_line_ids.new() as line:
+            line.name = "Sound System Masjid"
+            line.price_unit = 12000000.0
+            line.asset_category_id = self.category
+        bill = form.save()
+        self.assertEqual(bill.invoice_line_ids.account_id.code, '12210420')
+        bill.action_post()
+        asset = self.env['account.asset.asset'].search([('invoice_id', '=', bill.id)])
+        self.assertEqual(asset.name, "Sound System Masjid")
+        self.assertEqual(asset.category_id, self.category)
+        self.assertEqual(asset.state, 'open')
+        self.assertTrue(asset.dkm_no_depreciation)
+        self.assertFalse(asset.depreciation_line_ids)
+        self.assertEqual(asset.value_residual, 12000000.0)

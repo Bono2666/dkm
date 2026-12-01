@@ -5,6 +5,12 @@
         <field name="model">account.asset.asset</field>
         <field name="inherit_id" ref="base_accounting_kit.account_asset_asset_view_form"/>
         <field name="arch" type="xml">
+            <button name="compute_depreciation_board" position="attributes">
+                <attribute name="invisible">state != 'draft' or dkm_no_depreciation</attribute>
+            </button>
+            <xpath expr="//header/button[@type='action']" position="attributes">
+                <attribute name="invisible">state != 'open' or dkm_no_depreciation</attribute>
+            </xpath>
             <div name="button_box" position="inside">
                 <button name="action_dkm_view_maintenance" type="object"
                         class="oe_stat_button" icon="fa-wrench" invisible="not id">
@@ -12,8 +18,18 @@
                 </button>
             </div>
             <field name="date" position="after">
+                <field name="dkm_no_depreciation" readonly="state != 'draft'"/>
                 <field name="dkm_next_maintenance_date" invisible="not dkm_next_maintenance_date"/>
             </field>
+            <field name="salvage_value" position="attributes">
+                <attribute name="invisible">type == 'sale' or dkm_no_depreciation</attribute>
+            </field>
+            <xpath expr="//group[field[@name='method_time']]" position="attributes">
+                <attribute name="invisible">dkm_no_depreciation</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='method']]" position="attributes">
+                <attribute name="invisible">type == 'sale' or dkm_no_depreciation</attribute>
+            </xpath>
         </field>
     </record>
 
@@ -25,6 +41,23 @@
             <list position="inside">
                 <field name="dkm_next_maintenance_date" optional="show"/>
             </list>
+        </field>
+    </record>
+
+    <record id="account_asset_category_view_form" model="ir.ui.view">
+        <field name="name">account.asset.category.form.dkm.aset</field>
+        <field name="model">account.asset.category</field>
+        <field name="inherit_id" ref="base_accounting_kit.account_asset_category_view_form"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="dkm_no_depreciation" invisible="type == 'sale'"/>
+            </field>
+            <xpath expr="//group[field[@name='method_time']]" position="attributes">
+                <attribute name="invisible">dkm_no_depreciation</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='method']]" position="attributes">
+                <attribute name="invisible">type == 'sale' or dkm_no_depreciation</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>

@@ -1,15 +1,35 @@
 # -*- coding: utf-8 -*-
-from odoo import _, api, fields, models
+from odoo import Command, _, api, fields, models
+
+
+class AccountAssetCategory(models.Model):
+    _inherit = 'account.asset.category'
+
+    dkm_no_depreciation = fields.Boolean(
+        "Tanpa Penyusutan",
+        help="Aset kategori ini hanya dicatat sebagai inventaris dengan nilai "
+             "perolehan; tidak ada jurnal beban penyusutan.")
 
 
 class AccountAssetAsset(models.Model):
     _inherit = 'account.asset.asset'
 
+    dkm_no_depreciation = fields.Boolean(
+        "Tanpa Penyusutan", compute='_compute_dkm_no_depreciation', store=True,
+        readonly=False, precompute=True,
+        help="Aset hanya dicatat sebagai inventaris dengan nilai perolehan; "
+             "tidak ada jurnal beban penyusutan.")
     dkm_maintenance_ids = fields.One2many('dkm.asset.maintenance', 'asset_id',
                                           string="Jadwal Perawatan")
     dkm_maintenance_count = fields.Integer(compute='_compute_dkm_maintenance')
     dkm_next_maintenance_date = fields.Date("Perawatan Berikutnya",
                                             compute='_compute_dkm_maintenance')
+
+    @api.depends('category_id')
+    def _compute_dkm_no_depreciation(self):
+        for asset in self:
+            if asset.category_id:
+                asset.dkm_no_depreciation = asset.category_id.dkm_no_depreciation
 
     @api.depends('dkm_maintenance_ids.next_date', 'dkm_maintenance_ids.active')
     def _compute_dkm_maintenance(self):
@@ -18,6 +38,14 @@ class AccountAssetAsset(models.Model):
             asset.dkm_maintenance_count = len(plans)
             dates = plans.mapped('next_date')
             asset.dkm_next_maintenance_date = min(dates) if dates else False
+
+    def compute_depreciation_board(self):
+        if self.dkm_no_depreciation:
+            unposted = self.depreciation_line_ids.filtered(lambda l: not l.move_check)
+            if unposted:
+                self.write({'depreciation_line_ids': [Command.delete(l.id) for l in unposted]})
+            return True
+        return super().compute_depreciation_board()
 
     def action_dkm_view_maintenance(self):
         self.ensure_one()
