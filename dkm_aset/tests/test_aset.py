@@ -4,7 +4,7 @@ from datetime import date
 from odoo import fields
 from unittest.mock import patch
 
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import Form, TransactionCase, tagged
 
 from odoo.addons.dkm_approval_whatsapp.models import fonnte
@@ -45,6 +45,7 @@ class TestAsetPerawatan(TransactionCase):
         cls.asset = form.save()
         cls.plan = cls.env['dkm.asset.maintenance'].create({
             'name': "Servis AC", 'asset_id': cls.asset.id, 'division_id': cls.division.id,
+            'user_id': cls.marbot.id,
             'interval_number': 3, 'interval_type': 'month', 'last_date': '2026-09-15',
             'remind_days': 7,
         })
@@ -63,7 +64,6 @@ class TestAsetPerawatan(TransactionCase):
 
     def test_schedule_from_last_date(self):
         plan = self.plan
-        self.assertEqual(plan.user_id, self.marbot)                 # division head
         self.assertEqual(plan.next_date, date(2026, 12, 15))
         plan.write({'interval_number': 12, 'interval_type': 'week'})
         self.assertEqual(plan.next_date, date(2026, 12, 8))
@@ -171,3 +171,51 @@ class TestAsetPerawatan(TransactionCase):
         self.assertTrue(asset.dkm_no_depreciation)
         self.assertFalse(asset.depreciation_line_ids)
         self.assertEqual(asset.value_residual, 12000000.0)
+
+    def test_asset_manager_rights(self):
+        bale = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': "Bale Uji", 'login': 'bale_uji',
+            'company_ids': [(6, 0, self.company.ids)], 'company_id': self.company.id,
+            'group_ids': [(6, 0, self.env.ref('dkm_aset.group_asset_manager').ids)],
+        })
+        Menu = self.env['ir.ui.menu'].with_user(bale)
+        visible = Menu._visible_menu_ids()
+        self.assertIn(self.env.ref('dkm_aset.menu_dkm_asset_root').id, visible)
+        self.assertNotIn(self.env.ref('account.menu_finance').id, visible)
+
+        # The asset form without accounting fields still makes a full asset.
+        mebel = self.env['account.asset.category'].search([
+            ('name', '=', "Perlengkapan & Mebel"), ('company_id', '=', self.company.id)])
+        form = Form(self.env['account.asset.asset'].with_user(bale))
+        form.name = "Karpet Ruang Utama"
+        form.category_id = mebel.with_user(bale)
+        form.value = 15000000.0
+        self.assertNotIn('account_asset_id', form._view['fields'])
+        asset = form.save()
+        asset.validate()
+        asset = asset.sudo()
+        self.assertEqual(asset.account_asset_id.code, '12210500')
+        self.assertEqual(asset.journal_id, mebel.journal_id)
+        self.assertEqual(asset.state, 'open')
+
+        with Form(self.env['dkm.asset.maintenance'].with_user(bale)) as plan_form:
+            plan_form.name = "Vakum Karpet"
+            plan_form.asset_id = asset.with_user(bale)
+            plan_form.interval_type = 'week'
+        plan = plan_form.record
+        self.assertEqual(plan.user_id, bale)                       # creator by default
+        self.env['dkm.asset.maintenance.log'].with_user(bale).create({
+            'maintenance_id': self.plan.id, 'date': '2026-11-01'})  # any schedule
+
+        # Others only read schedules; the person in charge records their own jobs.
+        with self.assertRaises(AccessError):
+            self.env['dkm.asset.maintenance'].with_user(self.marbot).create({
+                'name': "Servis Genset", 'asset_id': self.asset.id})
+        log = self.env['dkm.asset.maintenance.log'].with_user(self.marbot).create({
+            'maintenance_id': self.plan.id, 'date': '2026-11-30'})
+        self.assertEqual(self.plan.last_date, date(2026, 11, 30))
+        with self.assertRaises(AccessError):
+            self.env['dkm.asset.maintenance.log'].with_user(self.marbot).create({
+                'maintenance_id': plan.id, 'date': '2026-11-30'})
+        with self.assertRaises(AccessError):
+            log.with_user(self.marbot).unlink()

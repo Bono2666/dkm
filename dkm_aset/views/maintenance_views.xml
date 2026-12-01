@@ -32,6 +32,7 @@
                     <button name="action_record_done" type="object" string="Catat Perawatan"
                             class="oe_highlight" invisible="not id"/>
                     <button name="action_send_reminder_now" type="object"
+                            groups="dkm_aset.group_asset_manager"
                             string="Kirim Pengingat Sekarang" invisible="not id"
                             confirm="Kirim pengingat WhatsApp ke petugas sekarang?"/>
                     <field name="status" widget="statusbar" invisible="not id"/>
@@ -213,6 +214,17 @@
             <p>Buka Jadwal Perawatan lalu tekan "Catat Perawatan" setelah pekerjaan selesai.</p>
         </field>
     </record>
+
+    <!-- Aset app: the asset manager's home (no Keuangan app for them). -->
+    <menuitem id="menu_dkm_asset_root" name="Aset" sequence="4"
+              web_icon="dkm_aset,static/description/icon.png"
+              groups="dkm_aset.group_asset_manager"/>
+    <menuitem id="menu_dkm_asset_assets" name="Aset Tetap" parent="menu_dkm_asset_root"
+              action="base_accounting_kit.action_account_asset_asset_form" sequence="1"/>
+    <menuitem id="menu_dkm_asset_root_maintenance" name="Jadwal Perawatan"
+              parent="menu_dkm_asset_root" action="action_dkm_asset_maintenance" sequence="2"/>
+    <menuitem id="menu_dkm_asset_root_log" name="Riwayat Perawatan"
+              parent="menu_dkm_asset_root" action="action_dkm_asset_maintenance_log" sequence="3"/>
 
     <menuitem id="menu_dkm_asset_maintenance" name="Jadwal Perawatan"
               parent="base_accounting_kit.management_menu"

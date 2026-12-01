@@ -25,6 +25,17 @@ class AccountAssetAsset(models.Model):
     dkm_next_maintenance_date = fields.Date("Perawatan Berikutnya",
                                             compute='_compute_dkm_maintenance')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        """The asset manager's form leaves out the accounting fields: take
+        the accounts and journal from the category."""
+        for vals in vals_list:
+            if vals.get('category_id') and not vals.get('account_asset_id'):
+                defaults = self.onchange_category_id_values(vals['category_id'])['value']
+                for key, value in defaults.items():
+                    vals.setdefault(key, value)
+        return super().create(vals_list)
+
     @api.depends('category_id')
     def _compute_dkm_no_depreciation(self):
         for asset in self:

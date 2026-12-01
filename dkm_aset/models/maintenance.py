@@ -36,9 +36,9 @@ class DkmAssetMaintenance(models.Model):
     division_id = fields.Many2one('dkm.division', string="Divisi")
     user_id = fields.Many2one(
         'res.users', string="Petugas", required=True, tracking=True,
-        compute='_compute_user_id', store=True, readonly=False, precompute=True,
-        domain="[('share', '=', False)]",
-        help="Menerima pengingat lewat WhatsApp dan aktivitas To-Do di Odoo.")
+        default=lambda self: self.env.user, domain="[('share', '=', False)]",
+        help="Menerima pengingat lewat WhatsApp dan aktivitas To-Do di Odoo, dan "
+             "boleh mencatat perawatan jadwal ini.")
     interval_number = fields.Integer("Setiap", default=1, required=True)
     interval_type = fields.Selection(INTERVAL_TYPES, string="Satuan", default='month',
                                      required=True)
@@ -64,14 +64,6 @@ class DkmAssetMaintenance(models.Model):
         'CHECK (interval_number > 0)', "Interval perawatan harus lebih dari 0.")
     _remind_positive = models.Constraint(
         'CHECK (remind_days >= 0)', "Hari pengingat tidak boleh negatif.")
-
-    @api.depends('division_id')
-    def _compute_user_id(self):
-        for plan in self:
-            if plan.division_id.head_id:
-                plan.user_id = plan.division_id.head_id
-            elif not plan.user_id:
-                plan.user_id = self.env.user
 
     def _dkm_interval(self):
         self.ensure_one()
@@ -144,8 +136,10 @@ class DkmAssetMaintenance(models.Model):
         """Keep the last date in step with the history; a newly recorded job
         also closes the open To-Do. A backdated entry never moves the last
         date backwards, a corrected or deleted one may."""
+        # The person in charge may record a job without write access to
+        # the schedule itself.
         todo = self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)
-        for plan in self:
+        for plan in self.sudo():
             dates = plan.log_ids.mapped('date')
             if not dates:
                 continue

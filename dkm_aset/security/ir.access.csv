@@ -1,8 +1,11 @@
 id,name,model_id,group_id/id,operation,domain
 access_dkm_asset_maintenance_user,dkm.asset.maintenance user,dkm.asset.maintenance,base.group_user,r,
-access_dkm_asset_maintenance_account,dkm.asset.maintenance accounting,dkm.asset.maintenance,account.group_account_invoice,crud,
+access_dkm_asset_maintenance_manager,dkm.asset.maintenance manager,dkm.asset.maintenance,group_asset_manager,crud,
 access_dkm_asset_maintenance_log_user,dkm.asset.maintenance.log user,dkm.asset.maintenance.log,base.group_user,r,
-access_dkm_asset_maintenance_log_account,dkm.asset.maintenance.log accounting,dkm.asset.maintenance.log,account.group_account_invoice,cru,
-access_dkm_asset_maintenance_log_manager,dkm.asset.maintenance.log manager,dkm.asset.maintenance.log,account.group_account_manager,crud,
+access_dkm_asset_maintenance_log_own,dkm.asset.maintenance.log: the person in charge records their own jobs,dkm.asset.maintenance.log,base.group_user,cu,"[('maintenance_id.user_id', '=', user.id)]"
+access_dkm_asset_maintenance_log_manager,dkm.asset.maintenance.log manager,dkm.asset.maintenance.log,group_asset_manager,crud,
+access_account_asset_asset_dkm_manager,account.asset.asset asset manager,account.asset.asset,group_asset_manager,crud,
+access_account_asset_category_dkm_manager,account.asset.category asset manager,account.asset.category,group_asset_manager,r,
+access_account_asset_depreciation_line_dkm_manager,account.asset.depreciation.line asset manager,account.asset.depreciation.line,group_asset_manager,r,
 rule_dkm_asset_maintenance_company,dkm.asset.maintenance: company isolation,dkm.asset.maintenance,,crud,"[('company_id', 'in', company_ids)]"
 rule_dkm_asset_maintenance_log_company,dkm.asset.maintenance.log: company isolation,dkm.asset.maintenance.log,,crud,"[('company_id', 'in', company_ids)]"

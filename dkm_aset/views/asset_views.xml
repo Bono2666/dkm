@@ -10,6 +10,39 @@
             </button>
             <xpath expr="//header/button[@type='action']" position="attributes">
                 <attribute name="invisible">state != 'open' or dkm_no_depreciation</attribute>
+                <attribute name="groups">account.group_account_invoice</attribute>
+            </xpath>
+            <!-- The asset manager (Bale) has no accounting rights: accounting
+                 fields, entries and disposal stay with the treasurer. -->
+            <xpath expr="//header/button[@name='pause']" position="attributes">
+                <attribute name="groups">account.group_account_invoice</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='resume']" position="attributes">
+                <attribute name="groups">account.group_account_invoice</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='set_to_close']" position="attributes">
+                <attribute name="groups">account.group_account_invoice</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_revaluate']" position="attributes">
+                <attribute name="groups">account.group_account_invoice</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_save_model']" position="attributes">
+                <attribute name="groups">account.group_account_invoice</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_cancel_assets']" position="attributes">
+                <attribute name="groups">account.group_account_invoice</attribute>
+            </xpath>
+            <xpath expr="//button[@name='open_entries']" position="attributes">
+                <attribute name="groups">account.group_account_readonly</attribute>
+            </xpath>
+            <field name="invoice_id" position="attributes">
+                <attribute name="groups">account.group_account_readonly</attribute>
+            </field>
+            <xpath expr="//notebook/page[1]" position="attributes">
+                <attribute name="groups">account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//notebook/page[2]" position="attributes">
+                <attribute name="groups">account.group_account_readonly</attribute>
             </xpath>
             <div name="button_box" position="inside">
                 <button name="action_dkm_view_maintenance" type="object"

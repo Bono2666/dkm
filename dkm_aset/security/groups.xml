@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_groups_privilege_asset" model="res.groups.privilege">
+        <field name="name">Aset &amp; Perawatan</field>
+        <field name="category_id" ref="base.module_category_accounting"/>
+        <field name="sequence">8</field>
+    </record>
+
+    <!-- Manages assets and their maintenance schedules from the Aset app,
+         without access to the rest of the finance app. -->
+    <record id="group_asset_manager" model="res.groups">
+        <field name="name">Pengelola</field>
+        <field name="sequence">10</field>
+        <field name="comment">Mengelola data aset, jadwal perawatan dan riwayat perawatan.</field>
+        <field name="privilege_id" ref="res_groups_privilege_asset"/>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
+    </record>
+
+    <record id="account.group_account_manager" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('group_asset_manager'))]"/>
+    </record>
+</odoo>

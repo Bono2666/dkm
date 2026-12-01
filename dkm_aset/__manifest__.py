@@ -7,8 +7,8 @@
 Jadwal Perawatan Aset
 =====================
 
-* Menu Keuangan > Akuntansi > Aset > Jadwal Perawatan: nama perawatan,
-  aset, divisi dan petugas, interval (setiap N hari/minggu/bulan/tahun),
+* Menu Aset > Jadwal Perawatan (juga Keuangan > Akuntansi > Aset): nama
+  perawatan, aset, divisi dan petugas (bawaan: pembuat jadwal), interval (setiap N hari/minggu/bulan/tahun),
   tanggal terakhir dan jadwal berikutnya. Tersedia tampilan kalender.
 * Tombol "Catat Perawatan" menyimpan riwayat (tanggal, pelaksana, biaya,
   tagihan terkait); jadwal berikutnya otomatis maju sesuai interval.
@@ -21,14 +21,20 @@ Jadwal Perawatan Aset
   aset hanya dicatat sebagai inventaris (nilai perolehan), tanpa jurnal
   beban penyusutan. Memilih Kategori Aset pada baris tagihan langsung
   mengarahkan ke akun aset dan membuat asetnya.
+* Grup "Aset & Perawatan / Pengelola" dan aplikasi Aset: pengelola mencatat
+  aset (tanpa isian akuntansi), membuat jadwal dan mencatat perawatan tanpa
+  akses ke aplikasi Keuangan. Pengguna lain hanya melihat jadwal; petugas
+  sebuah jadwal tetap boleh mencatat perawatannya. Pelepasan aset dan
+  isian akuntansi tetap di Bendahara.
 * Form aset menampilkan tombol Perawatan dan tanggal perawatan berikutnya.
 """,
     'author': 'DKM',
     'license': 'LGPL-3',
     'category': 'Accounting/Accounting',
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'depends': ['dkm_masjid', 'dkm_approval_whatsapp'],
     'data': [
+        'security/groups.xml',
         'security/ir.access.csv',
         'data/cron.xml',
         'data/setup.xml',
