@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="account_asset_asset_view_form" model="ir.ui.view">
+        <field name="name">account.asset.asset.form.dkm.aset</field>
+        <field name="model">account.asset.asset</field>
+        <field name="inherit_id" ref="base_accounting_kit.account_asset_asset_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_dkm_view_maintenance" type="object"
+                        class="oe_stat_button" icon="fa-wrench" invisible="not id">
+                    <field name="dkm_maintenance_count" widget="statinfo" string="Perawatan"/>
+                </button>
+            </div>
+            <field name="date" position="after">
+                <field name="dkm_next_maintenance_date" invisible="not dkm_next_maintenance_date"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="account_asset_asset_view_tree" model="ir.ui.view">
+        <field name="name">account.asset.asset.list.dkm.aset</field>
+        <field name="model">account.asset.asset</field>
+        <field name="inherit_id" ref="base_accounting_kit.account_asset_asset_view_tree"/>
+        <field name="arch" type="xml">
+            <list position="inside">
+                <field name="dkm_next_maintenance_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+</odoo>
